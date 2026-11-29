@@ -38,13 +38,13 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             }
             catch (Exception exception)
             {
-                Logger.LogWarning(exception, "Attempt {Attempt} to register Home Screen Sections failed.", attempt + 1);
+                // Retry while the dependency initializes.
             }
 
             await Task.Delay(TimeSpan.FromSeconds(3)).ConfigureAwait(false);
         }
 
-        Logger.LogWarning("Home Screen Sections was not detected after startup; restart Jellyfin after installing it and this plugin.");
+        // A server restart may be needed if the dependency loads later.
     }
 
     public override string Name => "Continue Reading & Listening";
@@ -67,7 +67,7 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
         if (hssAssembly is null)
         {
-            Logger.LogInformation("Home Screen Sections is not loaded; custom reading/listening sections were not registered.");
+            // Home Screen Sections is not loaded yet.
             return;
         }
 
@@ -75,7 +75,7 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         MethodInfo? registerMethod = interfaceType?.GetMethod("RegisterSection", BindingFlags.Public | BindingFlags.Static);
         if (registerMethod is null)
         {
-            Logger.LogWarning("Home Screen Sections was found, but its RegisterSection interface was not found.");
+            // The expected extension API was not found.
             return;
         }
 
