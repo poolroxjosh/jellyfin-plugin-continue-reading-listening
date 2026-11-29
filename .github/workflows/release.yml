@@ -57,8 +57,9 @@ jobs:
             "category": "General"
           }
           EOF
-          cd dist
-          zip -qr "${DIR}.zip" "${DIR}"
+          cd "dist/${DIR}"
+          zip -q "../${DIR}.zip" Jellyfin.Plugin.ContinueReadingListening.dll meta.json
+          cd ../..
           CHECKSUM="$(md5sum "${DIR}.zip" | awk '{print $1}')"
           echo "asset=dist/${DIR}.zip" >> "$GITHUB_OUTPUT"
           echo "checksum=${CHECKSUM}" >> "$GITHUB_OUTPUT"
