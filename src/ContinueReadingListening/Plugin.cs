@@ -24,27 +24,26 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
     private async Task RegisterSectionsWhenReadyAsync()
     {
-        // Retry while Jellyfin finishes loading other plugins.
-        for (var attempt = 0; attempt < 20; attempt++)
+        // The Home Screen Sections assembly can be loaded before its plugin has
+        // finished constructing its ServiceProvider. Assembly presence alone
+        // therefore does not mean RegisterSection can be called successfully.
+        // Keep retrying until the actual registration call succeeds.
+        for (var attempt = 1; attempt <= 40; attempt++)
         {
             try
             {
-                RegisterSections();
-                if (AssemblyLoadContext.All.SelectMany(context => context.Assemblies)
-                    .Any(assembly => assembly.FullName?.Contains(".HomeScreenSections", StringComparison.OrdinalIgnoreCase) == true))
+                if (RegisterSections())
                 {
                     return;
                 }
             }
             catch
             {
-                // Retry while the dependency initializes.
+                // Home Screen Sections may still be initializing. Retry below.
             }
 
             await Task.Delay(TimeSpan.FromSeconds(3)).ConfigureAwait(false);
         }
-
-        // A server restart may be needed if the dependency loads later.
     }
 
     public override string Name => "Continue Reading & Listening";
@@ -59,24 +58,28 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         };
     }
 
-    public void RegisterSections()
+    private bool RegisterSections()
     {
         Assembly? hssAssembly = AssemblyLoadContext.All
             .SelectMany(context => context.Assemblies)
-            .FirstOrDefault(assembly => assembly.FullName?.Contains(".HomeScreenSections", StringComparison.OrdinalIgnoreCase) == true);
+            .FirstOrDefault(assembly => assembly.GetName().Name == "Jellyfin.Plugin.HomeScreenSections");
 
         if (hssAssembly is null)
         {
-            // Home Screen Sections is not loaded yet.
-            return;
+            return false;
         }
 
         Type? interfaceType = hssAssembly.GetType("Jellyfin.Plugin.HomeScreenSections.PluginInterface");
         MethodInfo? registerMethod = interfaceType?.GetMethod("RegisterSection", BindingFlags.Public | BindingFlags.Static);
         if (registerMethod is null)
         {
-            // The expected extension API was not found.
-            return;
+            return false;
+        }
+
+        // If both sections are disabled, registration is not required.
+        if (!Configuration.EnableContinueReading && !Configuration.EnableContinueListening)
+        {
+            return true;
         }
 
         if (Configuration.EnableContinueReading)
@@ -88,6 +91,9 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         {
             Register(registerMethod, ContinueListeningSectionId, "Continue Listening");
         }
+
+        // Only report success after RegisterSection has actually returned.
+        return true;
     }
 
     private static void Register(MethodInfo registerMethod, Guid id, string displayText)
