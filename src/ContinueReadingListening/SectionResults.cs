@@ -64,7 +64,7 @@ public sealed class SectionResults
             .Select(item => new
             {
                 Item = item,
-                UserData = _userDataManager.GetUserData(request.UserId, item)
+                UserData = _userDataManager.GetUserData(user, item)
             })
             .Where(entry => entry.UserData is not null
                 && entry.UserData.PlaybackPositionTicks > 0
