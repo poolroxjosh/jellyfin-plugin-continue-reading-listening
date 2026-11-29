@@ -33,29 +33,50 @@
                     <button is="emby-button" type="submit" class="raised button-submit">
                         <span>Save</span>
                     </button>
+                    <div id="status" class="fieldDescription" role="status" aria-live="polite"></div>
                 </form>
             </div>
         </div>
         <script>
-            const page = document.querySelector('#ContinueReadingListeningConfigPage');
-            page.addEventListener('pageshow', async () => {
-                const config = await (await fetch(ApiClient.getUrl('Plugins/ContinueReadingListening/Configuration'))).json();
-                page.querySelector('#EnableContinueReading').checked = config.EnableContinueReading;
-                page.querySelector('#EnableContinueListening').checked = config.EnableContinueListening;
-                page.querySelector('#MaximumItems').value = config.MaximumItems ?? 12;
-                page.querySelector('#HideCompleted').checked = config.HideCompleted;
-            });
-            page.querySelector('#ContinueReadingListeningConfigForm').addEventListener('submit', async (event) => {
-                event.preventDefault();
-                const config = {
-                    EnableContinueReading: page.querySelector('#EnableContinueReading').checked,
-                    EnableContinueListening: page.querySelector('#EnableContinueListening').checked,
-                    MaximumItems: Number(page.querySelector('#MaximumItems').value),
-                    HideCompleted: page.querySelector('#HideCompleted').checked
-                };
-                await ApiClient.updatePluginConfiguration(ApiClient.getPluginId(), config);
-                Dashboard.processPluginConfigurationUpdateResult();
-            });
+            (function () {
+                const pluginId = 'ac10f5a2-47b1-4d5a-98a7-2f3a0b4b91e6';
+                const page = document.querySelector('#ContinueReadingListeningConfigPage');
+                const status = page.querySelector('#status');
+
+                page.addEventListener('pageshow', async () => {
+                    status.textContent = 'Loading settings…';
+                    try {
+                        const config = await ApiClient.getPluginConfiguration(pluginId);
+                        page.querySelector('#EnableContinueReading').checked = config.EnableContinueReading ?? true;
+                        page.querySelector('#EnableContinueListening').checked = config.EnableContinueListening ?? true;
+                        page.querySelector('#MaximumItems').value = config.MaximumItems ?? 12;
+                        page.querySelector('#HideCompleted').checked = config.HideCompleted ?? true;
+                        status.textContent = '';
+                    } catch (error) {
+                        console.error('Failed to load Continue Reading & Listening settings', error);
+                        status.textContent = 'Could not load settings. Check the Jellyfin server log.';
+                    }
+                });
+
+                page.querySelector('#ContinueReadingListeningConfigForm').addEventListener('submit', async (event) => {
+                    event.preventDefault();
+                    const config = {
+                        EnableContinueReading: page.querySelector('#EnableContinueReading').checked,
+                        EnableContinueListening: page.querySelector('#EnableContinueListening').checked,
+                        MaximumItems: Number(page.querySelector('#MaximumItems').value) || 12,
+                        HideCompleted: page.querySelector('#HideCompleted').checked
+                    };
+                    status.textContent = 'Saving…';
+                    try {
+                        await ApiClient.updatePluginConfiguration(pluginId, config);
+                        Dashboard.processPluginConfigurationUpdateResult();
+                        status.textContent = 'Settings saved.';
+                    } catch (error) {
+                        console.error('Failed to save Continue Reading & Listening settings', error);
+                        status.textContent = 'Save failed. Check the Jellyfin server log.';
+                    }
+                });
+            })();
         </script>
     </div>
 </body>
