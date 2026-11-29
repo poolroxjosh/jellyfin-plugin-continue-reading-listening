@@ -1,28 +1,36 @@
 # Continue Reading & Listening
 
-A Jellyfin plugin prototype that adds two Home Screen Sections rows:
-
-- **Continue Reading** — books with a saved, unfinished playback position.
-- **Continue Listening** — audiobooks with a saved, unfinished playback position.
-
-It extends [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections). It does not replace that plugin.
-
-## Prototype status
-
-This is an early prototype. It is not yet published as an installable plugin package or Jellyfin plugin repository. The GitHub Actions build is the first compatibility check against Jellyfin 12.4.
+Adds **Continue Reading** and **Continue Listening** rows through [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections).
 
 ## Requirements
 
 - Jellyfin 12.4
-- Home Screen Sections installed and configured
-- The plugin's configuration page can independently enable each row, set the maximum row size, and hide completed items.
+- Home Screen Sections installed and enabled
 
-## Build
+## Enable a row for everyone
 
-The GitHub Actions workflow builds the project using .NET 10. The resulting plugin assembly is:
+In this plugin's configuration, enable the desired section and save. Then click **Enable Continue Reading for everyone** or **Enable Continue Listening for everyone**.
 
-`Jellyfin.Plugin.ContinueReadingListening.dll`
+The button enables that row in Home Screen Sections and turns **User Override** off for it. Existing and future accounts will use the server-controlled row. Other sections and their saved order/layout are preserved. Users only need to reload Home; no console commands, manual cache clearing, or server restart are needed for the button's changes.
 
-## Notes
+To let users hide the row again, turn **User Override** back on for it in Home Screen Sections. Existing saved personal selections then apply again.
 
-The rows are generated per Jellyfin user from that user's saved item playback state. An item only appears if it has a positive resume position. Empty result sets return no cards.
+The plugin does not enable Home Screen Sections globally. Enable it in its Global Settings first. The server-wide buttons require an administrator.
+
+## Server defaults and personal settings
+
+A user's saved selection can differ from the enabled rows in Home Screen Sections' administrator configuration. New users inherit the server configuration, not another account's personal list. Review the actual server section settings when accounts differ.
+
+Some built-in sections depend on watch history, accessible libraries, or matching items. Enabling a section does not guarantee that it has cards for a new account. These resume rows require the current user's saved positive playback position and respect the option to hide completed items.
+
+## Build and release
+
+Build with .NET 10:
+
+```sh
+dotnet build src/ContinueReadingListening/ContinueReadingListening.csproj --configuration Release
+```
+
+The GitHub Build workflow validates compilation and creates an installable ZIP. The release workflow accepts a four-part version, builds the selected ref, uploads the release ZIP, and updates `manifest.json` from a separate checkout of current `main`. Use a new version for each published build.
+
+The assembly is `Jellyfin.Plugin.ContinueReadingListening.dll`.
