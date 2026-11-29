@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.0.6",
+        "changelog": "Diagnostic release: logs plugin startup, Home Screen Sections discovery and registration, server/user settings, cache invalidation, and result-handler execution.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/poolroxjosh/jellyfin-plugin-continue-reading-listening/releases/download/v0.1.0.6/ContinueReadingListening_0.1.0.6.zip",
+        "checksum": "3094b5ebc06cda38f740057daea60689",
+        "timestamp": "2026-11-29T15:37:04Z"
+      },
+      {
         "version": "0.1.0.5",
         "changelog": "Diagnostic release: logs plugin startup, Home Screen Sections discovery and registration, server/user settings, cache invalidation, and result-handler execution.",
         "targetAbi": "12.4.0.0",
