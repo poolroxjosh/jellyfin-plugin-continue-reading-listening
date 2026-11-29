@@ -22,14 +22,19 @@ public sealed class HomeSectionsController : ControllerBase
         }
 
         bool listening = section == "listening";
-        PluginConfiguration? configuration = Plugin.Instance?.Configuration;
-        if (configuration is null || (listening ? !configuration.EnableContinueListening : !configuration.EnableContinueReading))
+        Plugin? plugin = Plugin.Instance;
+        PluginConfiguration? configuration = plugin?.Configuration;
+        if (plugin is null || configuration is null || (listening ? !configuration.EnableContinueListening : !configuration.EnableContinueReading))
         {
             return BadRequest(new { Message = "Enable this section and save the plugin settings first." });
         }
 
         try
         {
+            if (!plugin.TryRegisterSections())
+            {
+                return BadRequest(new { Message = "Home Screen Sections is not ready. Try again after server startup finishes." });
+            }
             HomeScreenIntegration.EnableForEveryone(listening);
             return Ok(new { Message = "Section enabled for existing and future accounts. Reload Home to see the change." });
         }

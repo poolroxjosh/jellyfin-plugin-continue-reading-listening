@@ -74,7 +74,7 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         _logger.LogError("[ContinueReadingListening][Registration] Gave up after 40 attempts. Home Screen Sections was not successfully registered.");
     }
 
-    private bool TryRegisterSections()
+    internal bool TryRegisterSections()
     {
         var assemblies = AssemblyLoadContext.All.SelectMany(context => context.Assemblies).ToArray();
         _logger.LogInformation("[ContinueReadingListening][Discovery] Loaded assembly count={AssemblyCount}. Looking for Jellyfin.Plugin.HomeScreenSections.", assemblies.Length);
