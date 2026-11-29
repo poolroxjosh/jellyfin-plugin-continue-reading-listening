@@ -1,1 +1,20 @@
-[]
+[
+  {
+    "guid": "ac10f5a2-47b1-4d5a-98a7-2f3a0b4b91e6",
+    "name": "Continue Reading & Listening",
+    "description": "Adds per-user Continue Reading and Continue Listening rows to Home Screen Sections.",
+    "overview": "Resume e-books and audiobooks from your Jellyfin home screen.",
+    "owner": "poolroxjosh",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.1.0.0",
+        "changelog": "Initial installable prototype release.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/poolroxjosh/jellyfin-plugin-continue-reading-listening/releases/download/v0.1.0.0/ContinueReadingListening_0.1.0.0.zip",
+        "checksum": "767c8d254d8ee6e7385091f6b7d7f261",
+        "timestamp": "2026-11-29T03:42:18Z"
+      }
+    ]
+  }
+]
