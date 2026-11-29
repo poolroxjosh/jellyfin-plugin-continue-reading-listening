@@ -344,19 +344,32 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
             Type? cacheType = hssAssembly.GetType("Jellyfin.Plugin.HomeScreenSections.Data.UserSectionsDataCache");
             object? cache = cacheType is null ? null : serviceProvider?.GetService(cacheType);
-            MethodInfo? expireAllMethod = cacheType?.GetMethod("ExpireAll", BindingFlags.Public | BindingFlags.Instance);
+            PropertyInfo? pageCacheProperty = cacheType?.GetProperty("Cache", BindingFlags.Public | BindingFlags.Instance);
+            object? pageCache = pageCacheProperty?.GetValue(cache);
+            MethodInfo? clearMethod = pageCache?.GetType().GetMethod("Clear", BindingFlags.Public | BindingFlags.Instance, Type.EmptyTypes);
+            PropertyInfo? countProperty = pageCache?.GetType().GetProperty("Count");
+            int? entriesBefore = countProperty?.GetValue(pageCache) as int?;
 
-            _logger.LogInformation("[ContinueReadingListening][Cache] Cache type found={TypeFound}; cache service resolved={CacheFound}; ExpireAll method found={MethodFound}.",
-                cacheType is not null, cache is not null, expireAllMethod is not null);
+            _logger.LogInformation(
+                "[ContinueReadingListening][Cache] Cache type found={TypeFound}; cache service resolved={CacheFound}; page cache found={PageCacheFound}; Clear method found={ClearFound}; cached page count={CachedPageCount}.",
+                cacheType is not null, cache is not null, pageCache is not null, clearMethod is not null, entriesBefore);
 
-            if (cache is null || expireAllMethod is null)
+            if (pageCache is null || clearMethod is null)
             {
-                _logger.LogWarning("[ContinueReadingListening][Cache] Unable to expire Home Screen Sections cache.");
+                _logger.LogWarning("[ContinueReadingListening][Cache] Unable to clear Home Screen Sections page cache; required Cache dictionary or Clear() method was not found.");
                 return;
             }
 
-            expireAllMethod.Invoke(cache, null);
-            _logger.LogInformation("[ContinueReadingListening][Cache] Successfully invoked UserSectionsDataCache.ExpireAll().");
+            // HSS 3.0.4.0 stores per-user/per-page snapshots in UserSectionsDataCache.Cache.
+            // UserSectionsDataCache does not expose an ExpireAll() method in this version.
+            // Clear only the page snapshots: keep page-hash ownership/expiry metadata so existing
+            // client page hashes remain valid and HSS can rebuild their snapshots on the next request.
+            clearMethod.Invoke(pageCache, null);
+
+            int? entriesAfter = countProperty?.GetValue(pageCache) as int?;
+            _logger.LogInformation(
+                "[ContinueReadingListening][Cache] Cleared Home Screen Sections page snapshots. Cached page count before={Before}; after={After}.",
+                entriesBefore, entriesAfter);
         }
         catch (Exception ex)
         {
