@@ -1,0 +1,117 @@
+name: Publish Jellyfin Plugin Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Plugin version (four-part version, e.g. 0.1.0.0)"
+        required: true
+        default: "0.1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Validate version
+        shell: bash
+        run: |
+          if [[ ! "${{ inputs.version }}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Version must have four numeric components, e.g. 0.1.0.0"
+            exit 1
+          fi
+
+      - name: Build plugin
+        run: |
+          dotnet restore src/ContinueReadingListening/ContinueReadingListening.csproj
+          dotnet build src/ContinueReadingListening/ContinueReadingListening.csproj --configuration Release --no-restore -p:Version=${{ inputs.version }}
+
+      - name: Package plugin and calculate checksum
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ inputs.version }}"
+          DIR="ContinueReadingListening_${VERSION}"
+          mkdir -p "dist/${DIR}"
+          cp "src/ContinueReadingListening/bin/Release/net10.0/Jellyfin.Plugin.ContinueReadingListening.dll" "dist/${DIR}/"
+          cat > "dist/${DIR}/meta.json" <<EOF
+          {
+            "guid": "ac10f5a2-47b1-4d5a-98a7-2f3a0b4b91e6",
+            "name": "Continue Reading & Listening",
+            "version": "${VERSION}",
+            "targetAbi": "12.4.0.0",
+            "framework": "net10.0",
+            "overview": "Adds Continue Reading and Continue Listening sections to Home Screen Sections.",
+            "description": "Per-user resume rows for e-books and audiobooks.",
+            "owner": "poolroxjosh",
+            "category": "General"
+          }
+          EOF
+          cd dist
+          zip -qr "${DIR}.zip" "${DIR}"
+          CHECKSUM="$(md5sum "${DIR}.zip" | awk '{print $1}')"
+          echo "asset=dist/${DIR}.zip" >> "$GITHUB_OUTPUT"
+          echo "checksum=${CHECKSUM}" >> "$GITHUB_OUTPUT"
+          echo "filename=${DIR}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version }}
+          name: Continue Reading & Listening v${{ inputs.version }}
+          generate_release_notes: true
+          files: dist/ContinueReadingListening_${{ inputs.version }}.zip
+
+      - name: Update Jellyfin repository manifest
+        env:
+          VERSION: ${{ inputs.version }}
+          CHECKSUM: ${{ steps.package.outputs.checksum }}
+          FILENAME: ${{ steps.package.outputs.filename }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          path = "manifest.json"
+          with open(path, encoding="utf-8") as f:
+              manifest = json.load(f)
+          plugin = next((p for p in manifest if p.get("guid") == "ac10f5a2-47b1-4d5a-98a7-2f3a0b4b91e6"), None)
+          if plugin is None:
+              plugin = {
+                  "guid": "ac10f5a2-47b1-4d5a-98a7-2f3a0b4b91e6",
+                  "name": "Continue Reading & Listening",
+                  "description": "Adds per-user Continue Reading and Continue Listening rows to Home Screen Sections.",
+                  "overview": "Resume e-books and audiobooks from your Jellyfin home screen.",
+                  "owner": "poolroxjosh",
+                  "category": "General",
+                  "versions": []
+              }
+              manifest.append(plugin)
+          version = os.environ["VERSION"]
+          plugin["versions"] = [v for v in plugin.get("versions", []) if v.get("version") != version]
+          plugin["versions"].insert(0, {
+              "version": version,
+              "changelog": "Initial installable prototype release.",
+              "targetAbi": "12.4.0.0",
+              "sourceUrl": f"https://github.com/poolroxjosh/jellyfin-plugin-continue-reading-listening/releases/download/v{version}/{os.environ['FILENAME']}",
+              "checksum": os.environ["CHECKSUM"],
+              "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+          })
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+              f.write("\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "Update plugin manifest for v${{ inputs.version }}"
+          git push origin HEAD:main
