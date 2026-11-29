@@ -92,7 +92,34 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             Register(registerMethod, ContinueListeningSectionId, "Continue Listening");
         }
 
-        // Only report success after RegisterSection has actually returned.
+        // RegisterSection updates HomeScreenManager immediately, but Home Screen Sections
+        // also keeps per-user snapshots of the ordered sections. If one of those snapshots
+        // was created before this plugin registered, it will otherwise remain stale.
+        // Expire those snapshots so the next home-screen request rebuilds them.
+        return ExpireHomeScreenCache(hssAssembly);
+    }
+
+    private static bool ExpireHomeScreenCache(Assembly hssAssembly)
+    {
+        Type? pluginType = hssAssembly.GetType("Jellyfin.Plugin.HomeScreenSections.HomeScreenSectionsPlugin");
+        object? pluginInstance = pluginType?
+            .GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)?
+            .GetValue(null);
+
+        IServiceProvider? serviceProvider = pluginType?
+            .GetProperty("ServiceProvider", BindingFlags.Instance | BindingFlags.NonPublic)?
+            .GetValue(pluginInstance) as IServiceProvider;
+
+        Type? cacheType = hssAssembly.GetType("Jellyfin.Plugin.HomeScreenSections.Data.UserSectionsDataCache");
+        object? cache = cacheType is null ? null : serviceProvider?.GetService(cacheType);
+        MethodInfo? expireAllMethod = cacheType?.GetMethod("ExpireAll", BindingFlags.Public | BindingFlags.Instance);
+
+        if (cache is null || expireAllMethod is null)
+        {
+            return false;
+        }
+
+        expireAllMethod.Invoke(cache, null);
         return true;
     }
 
