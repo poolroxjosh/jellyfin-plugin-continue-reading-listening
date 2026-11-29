@@ -9,11 +9,11 @@
     "versions": [
       {
         "version": "0.1.0.5",
-        "changelog": "Diagnostic release: logs plugin startup, Home Screen Sections discovery and registration, server/user settings, cache invalidation, and result-handler execution.",
+        "changelog": "Fix home screen rendering crash when Continue Reading or Continue Listening is enabled by omitting the empty section route.",
         "targetAbi": "12.4.0.0",
         "sourceUrl": "https://github.com/poolroxjosh/jellyfin-plugin-continue-reading-listening/releases/download/v0.1.0.5/ContinueReadingListening_0.1.0.5.zip",
-        "checksum": "cbf8986ebc79248af52d6a81949beb1f",
-        "timestamp": "2026-11-29T05:01:32Z"
+        "checksum": "ae844809464b46c20c17781d96b55067",
+        "timestamp": "2026-11-29T15:09:51Z"
       },
       {
         "version": "0.1.0.4",
