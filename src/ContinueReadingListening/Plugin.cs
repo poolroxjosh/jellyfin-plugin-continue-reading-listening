@@ -36,7 +36,7 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
                     return;
                 }
             }
-            catch (Exception exception)
+            catch
             {
                 // Retry while the dependency initializes.
             }
