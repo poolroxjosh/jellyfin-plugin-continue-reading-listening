@@ -35,6 +35,19 @@
                     </button>
                     <div id="status" class="fieldDescription" role="status" aria-live="polite"></div>
                 </form>
+                <div class="verticalSection">
+                    <h2>Enable sections for everyone</h2>
+                    <p>Enable a section for existing and future accounts. Home Screen Sections will control
+                    this row, so users cannot hide it while User Override is off. Other rows are preserved.</p>
+                    <p>Save the plugin settings above before using these buttons. Users only need to reload Home.</p>
+                    <button is="emby-button" type="button" class="raised" data-enable-section="reading">
+                        <span>Enable Continue Reading for everyone</span>
+                    </button>
+                    <button is="emby-button" type="button" class="raised" data-enable-section="listening">
+                        <span>Enable Continue Listening for everyone</span>
+                    </button>
+                    <div id="rolloutStatus" class="fieldDescription" role="status" aria-live="polite"></div>
+                </div>
             </div>
         </div>
         <script>
@@ -42,6 +55,27 @@
                 const pluginId = 'ac10f5a2-47b1-4d5a-98a7-2f3a0b4b91e6';
                 const page = document.querySelector('#ContinueReadingListeningConfigPage');
                 const status = page.querySelector('#status');
+
+                const rolloutStatus = page.querySelector('#rolloutStatus');
+                const rolloutButtons = page.querySelectorAll('[data-enable-section]');
+                rolloutButtons.forEach(button => button.addEventListener('click', async () => {
+                    rolloutButtons.forEach(item => { item.disabled = true; });
+                    rolloutStatus.textContent = 'Enabling section…';
+                    try {
+                        const result = await ApiClient.ajax({
+                            url: ApiClient.getUrl('ContinueReadingListening/EnableForEveryone/' + button.dataset.enableSection),
+                            type: 'POST',
+                            dataType: 'json'
+                        });
+                        rolloutStatus.textContent = result.Message;
+                    } catch (error) {
+                        console.error('Could not enable the section for everyone', error);
+                        rolloutStatus.textContent = error.responseJSON?.Message
+                            || 'Could not enable the section. Confirm Home Screen Sections is enabled and check the server log.';
+                    } finally {
+                        rolloutButtons.forEach(item => { item.disabled = false; });
+                    }
+                }));
 
                 page.addEventListener('pageshow', async () => {
                     status.textContent = 'Loading settings…';

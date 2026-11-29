@@ -147,7 +147,7 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             ["id"] = id.ToString(),
             ["displayText"] = displayText,
             ["limit"] = 1,
-            // Omit Route: HSS renders any non-null route as a link, and Jellyfin rejects an empty route.
+            // Omit Route: Jellyfin cannot route an empty heading link.
             ["additionalData"] = "",
             ["resultsAssembly"] = typeof(SectionResults).Assembly.FullName,
             ["resultsClass"] = typeof(SectionResults).FullName,
@@ -333,30 +333,8 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     {
         try
         {
-            Type? pluginType = hssAssembly.GetType("Jellyfin.Plugin.HomeScreenSections.HomeScreenSectionsPlugin");
-            object? pluginInstance = pluginType?
-                .GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)?
-                .GetValue(null);
-
-            IServiceProvider? serviceProvider = pluginType?
-                .GetProperty("ServiceProvider", BindingFlags.Instance | BindingFlags.NonPublic)?
-                .GetValue(pluginInstance) as IServiceProvider;
-
-            Type? cacheType = hssAssembly.GetType("Jellyfin.Plugin.HomeScreenSections.Data.UserSectionsDataCache");
-            object? cache = cacheType is null ? null : serviceProvider?.GetService(cacheType);
-            MethodInfo? expireAllMethod = cacheType?.GetMethod("ExpireAll", BindingFlags.Public | BindingFlags.Instance);
-
-            _logger.LogInformation("[ContinueReadingListening][Cache] Cache type found={TypeFound}; cache service resolved={CacheFound}; ExpireAll method found={MethodFound}.",
-                cacheType is not null, cache is not null, expireAllMethod is not null);
-
-            if (cache is null || expireAllMethod is null)
-            {
-                _logger.LogWarning("[ContinueReadingListening][Cache] Unable to expire Home Screen Sections cache.");
-                return;
-            }
-
-            expireAllMethod.Invoke(cache, null);
-            _logger.LogInformation("[ContinueReadingListening][Cache] Successfully invoked UserSectionsDataCache.ExpireAll().");
+            HomeScreenIntegration.ClearCache(hssAssembly);
+            _logger.LogInformation("[ContinueReadingListening][Cache] Cleared Home Screen Sections page snapshots.");
         }
         catch (Exception ex)
         {
