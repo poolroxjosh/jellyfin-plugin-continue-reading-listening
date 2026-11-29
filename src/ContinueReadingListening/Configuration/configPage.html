@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+</head>
+<body>
+    <div id="ContinueReadingListeningConfigPage" data-role="page" class="page type-interior pluginConfigurationPage">
+        <div data-role="content">
+            <div class="content-primary">
+                <form id="ContinueReadingListeningConfigForm">
+                    <div class="inputContainer">
+                        <label class="checkboxContainer">
+                            <input type="checkbox" id="EnableContinueReading" is="emby-checkbox">
+                            <span>Enable Continue Reading</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="checkboxContainer">
+                            <input type="checkbox" id="EnableContinueListening" is="emby-checkbox">
+                            <span>Enable Continue Listening</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <label for="MaximumItems">Maximum items per row</label>
+                        <input id="MaximumItems" type="number" min="1" max="50" is="emby-input">
+                    </div>
+                    <div class="inputContainer">
+                        <label class="checkboxContainer">
+                            <input type="checkbox" id="HideCompleted" is="emby-checkbox">
+                            <span>Hide completed books and audiobooks</span>
+                        </label>
+                    </div>
+                    <button is="emby-button" type="submit" class="raised button-submit">
+                        <span>Save</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+        <script>
+            const page = document.querySelector('#ContinueReadingListeningConfigPage');
+            page.addEventListener('pageshow', async () => {
+                const config = await (await fetch(ApiClient.getUrl('Plugins/ContinueReadingListening/Configuration'))).json();
+                page.querySelector('#EnableContinueReading').checked = config.EnableContinueReading;
+                page.querySelector('#EnableContinueListening').checked = config.EnableContinueListening;
+                page.querySelector('#MaximumItems').value = config.MaximumItems ?? 12;
+                page.querySelector('#HideCompleted').checked = config.HideCompleted;
+            });
+            page.querySelector('#ContinueReadingListeningConfigForm').addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const config = {
+                    EnableContinueReading: page.querySelector('#EnableContinueReading').checked,
+                    EnableContinueListening: page.querySelector('#EnableContinueListening').checked,
+                    MaximumItems: Number(page.querySelector('#MaximumItems').value),
+                    HideCompleted: page.querySelector('#HideCompleted').checked
+                };
+                await ApiClient.updatePluginConfiguration(ApiClient.getPluginId(), config);
+                Dashboard.processPluginConfigurationUpdateResult();
+            });
+        </script>
+    </div>
+</body>
+</html>
