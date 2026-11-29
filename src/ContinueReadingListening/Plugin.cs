@@ -1,7 +1,9 @@
 using System.Reflection;
 using System.Runtime.Loader;
+using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Plugins;
 using MediaBrowser.Model.Plugins;
+using MediaBrowser.Model.Serialization;
 using Newtonsoft.Json.Linq;
 
 namespace Jellyfin.Plugin.ContinueReadingListening;
