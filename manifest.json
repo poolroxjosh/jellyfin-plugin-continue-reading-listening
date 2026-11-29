@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.0.2",
+        "changelog": "Initial installable prototype release.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/poolroxjosh/jellyfin-plugin-continue-reading-listening/releases/download/v0.1.0.2/ContinueReadingListening_0.1.0.2.zip",
+        "checksum": "98b223a823c932f7192122b1eea199e9",
+        "timestamp": "2026-11-29T04:02:41Z"
+      },
+      {
         "version": "0.1.0.1",
         "changelog": "Initial installable prototype release.",
         "targetAbi": "12.4.0.0",
