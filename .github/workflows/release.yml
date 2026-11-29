@@ -14,6 +14,11 @@ on:
 permissions:
   contents: write
 
+# Serialize releases so two runs cannot update the catalog at the same time.
+concurrency:
+  group: jellyfin-plugin-release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -90,12 +95,22 @@ jobs:
           generate_release_notes: true
           files: dist/ContinueReadingListening_${{ steps.version.outputs.version }}.zip
 
+      # Build from the requested ref, but always update the catalog from current main.
+      - name: Check out manifest branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: manifest-update
+
       - name: Update Jellyfin repository manifest
+        working-directory: manifest-update
+        shell: bash
         env:
           VERSION: ${{ steps.version.outputs.version }}
           CHECKSUM: ${{ steps.package.outputs.checksum }}
           FILENAME: ${{ steps.package.outputs.filename }}
         run: |
+          set -euo pipefail
           python3 - <<'PY'
           import json, os
           from datetime import datetime, timezone
@@ -120,5 +135,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add manifest.json
-          git commit -m "Update plugin manifest for v${{ steps.version.outputs.version }}"
+          if git diff --cached --quiet; then
+            echo "Manifest already up to date."
+            exit 0
+          fi
+          git commit -m "Update plugin manifest for v${VERSION}"
           git push origin HEAD:main
