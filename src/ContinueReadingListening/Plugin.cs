@@ -19,6 +19,32 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         : base(applicationPaths, xmlSerializer)
     {
         Instance = this;
+        _ = RegisterSectionsWhenReadyAsync();
+    }
+
+    private async Task RegisterSectionsWhenReadyAsync()
+    {
+        // Retry while Jellyfin finishes loading other plugins.
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            try
+            {
+                RegisterSections();
+                if (AssemblyLoadContext.All.SelectMany(context => context.Assemblies)
+                    .Any(assembly => assembly.FullName?.Contains(".HomeScreenSections", StringComparison.OrdinalIgnoreCase) == true))
+                {
+                    return;
+                }
+            }
+            catch (Exception exception)
+            {
+                Logger.LogWarning(exception, "Attempt {Attempt} to register Home Screen Sections failed.", attempt + 1);
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(3)).ConfigureAwait(false);
+        }
+
+        Logger.LogWarning("Home Screen Sections was not detected after startup; restart Jellyfin after installing it and this plugin.");
     }
 
     public override string Name => "Continue Reading & Listening";
