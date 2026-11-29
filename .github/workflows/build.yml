@@ -41,8 +41,8 @@ jobs:
             "category": "General"
           }
           EOF
-          cd dist
-          zip -r "ContinueReadingListening_${VERSION}.zip" "ContinueReadingListening_${VERSION}"
+          cd "dist/${PACKAGE_DIR##*/}"
+          zip -q "../ContinueReadingListening_${VERSION}.zip" Jellyfin.Plugin.ContinueReadingListening.dll meta.json
 
       - name: Upload installable package
         uses: actions/upload-artifact@v4
