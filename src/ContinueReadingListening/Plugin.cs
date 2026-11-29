@@ -147,7 +147,7 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             ["id"] = id.ToString(),
             ["displayText"] = displayText,
             ["limit"] = 1,
-            ["route"] = "",
+            // Omit Route: HSS renders any non-null route as a link, and Jellyfin rejects an empty route.
             ["additionalData"] = "",
             ["resultsAssembly"] = typeof(SectionResults).Assembly.FullName,
             ["resultsClass"] = typeof(SectionResults).FullName,
